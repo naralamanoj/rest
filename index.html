@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <title>Skyline Weather | Modern Real-Time Dashboard</title>
+  <meta name="description" content="A premium real-time weather dashboard with interactive metrics, hourly and 5-day forecasts, favorites lists, and search history, powered by modern asynchronous APIs.">
+  
+  <!-- Preconnect and Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+  
+</head>
+<body>
+  
+  <!-- Announcement banner for accessibility / offline state -->
+  <div id="status-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+  <!-- Animated gradient weather background container -->
+  <div id="weather-background" class="weather-background" aria-hidden="true"></div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="logo-container">
+        <!-- SVG Skyline Weather Logo -->
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.5 19A3.5 3.5 0 0 0 21 15.5c0-2.79-2.54-4.5-5-4.5-.47 0-.89.09-1.25.26a5 5 0 1 0-8.5 5.24"></path>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <span class="logo-text">Skyline <span class="logo-text-bold">Weather</span></span>
+      </div>
+
+      <nav class="header-controls" aria-label="Controls">
+        <!-- Search bar -->
+        <form id="search-form" class="search-form" role="search" novalidate>
+          <div class="search-input-wrapper">
+            <label for="search-input" class="sr-only">Search for a city</label>
+            <input 
+              id="search-input" 
+              type="search" 
+              placeholder="Search for a city..." 
+              autocomplete="off" 
+              required
+              aria-label="City name"
+            >
+            <!-- Search Suggestion Dropdown -->
+            <ul id="search-suggestions" class="search-suggestions" role="listbox" aria-label="City suggestions" hidden></ul>
+          </div>
+          <button type="submit" id="search-submit" class="control-btn search-btn" aria-label="Search weather for entered city">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+        </form>
+
+        <!-- Current Location Button -->
+        <button id="location-btn" class="control-btn icon-btn" aria-label="Detect my location weather" title="Use current location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon" aria-hidden="true">
+            <path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+        </button>
+
+        <!-- Unit switch (Celsius vs Fahrenheit) -->
+        <div class="unit-toggle" role="group" aria-label="Temperature unit selection">
+          <button id="unit-c-btn" class="unit-btn active" aria-pressed="true" aria-label="Show temperature in Celsius">°C</button>
+          <button id="unit-f-btn" class="unit-btn" aria-pressed="false" aria-label="Show temperature in Fahrenheit">°F</button>
+        </div>
+
+        <!-- Light/Dark Mode switch -->
+        <button id="theme-btn" class="control-btn icon-btn" aria-label="Toggle visual theme" title="Toggle Light/Dark Theme">
+          <!-- Sun icon -->
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <!-- Moon icon -->
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </nav>
+    </header>
+
+    <main class="app-main-grid">
+      <!-- Sidebar containing Favorites & Search History -->
+      <aside class="sidebar-panel">
+        <section class="sidebar-section" aria-labelledby="favorites-heading">
+          <div class="sidebar-section-header">
+            <h2 id="favorites-heading" class="sidebar-title">Favorite Locations</h2>
+            <svg viewBox="0 0 24 24" fill="currentColor" class="sidebar-header-icon" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </div>
+          <ul id="favorites-list" class="favorites-list" aria-label="Favorite cities list">
+            <li class="empty-state-text">No favorites added yet.</li>
+          </ul>
+        </section>
+
+        <hr class="sidebar-divider" aria-hidden="true">
+
+        <section class="sidebar-section" aria-labelledby="history-heading">
+          <div class="sidebar-section-header">
+            <h2 id="history-heading" class="sidebar-title">Recent Searches</h2>
+            <button id="clear-history-btn" class="clear-btn" aria-label="Clear all recent searches">Clear</button>
+          </div>
+          <ul id="history-list" class="history-list" aria-label="Recent search history list">
+            <li class="empty-state-text">No search history yet.</li>
+          </ul>
+        </section>
+      </aside>
+
+      <!-- Main Weather Dashboard Section -->
+      <div id="dashboard-content" class="dashboard-content" aria-busy="false" aria-live="polite">
+        <!-- Initial / loading / error states will be managed via DOM injection or class toggling -->
+
+        <!-- Empty state placeholder on app first load -->
+        <div id="initial-state" class="center-state-container">
+          <div class="state-graphic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="state-icon animate-float" aria-hidden="true">
+              <path d="M17.5 19A3.5 3.5 0 0 0 21 15.5c0-2.79-2.54-4.5-5-4.5-.47 0-.89.09-1.25.26a5 5 0 1 0-8.5 5.24"></path>
+              <circle cx="12" cy="12" r="10" stroke-dasharray="3 3"></circle>
+            </svg>
+          </div>
+          <h2>Search for a City</h2>
+          <p>Enter a city name above or enable location services to check the local weather.</p>
+          <button id="initial-locate-btn" class="primary-btn">Use Current Location</button>
+        </div>
+
+        <!-- Skeleton loader structure, styled in CSS to display when API is loading -->
+        <div id="skeleton-loader" class="dashboard-skeleton" hidden>
+          <div class="skeleton-main-card"></div>
+          <div class="skeleton-details-grid">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>
+          <div class="skeleton-forecast"></div>
+        </div>
+
+        <!-- Actual weather elements (initially hidden, shown on load success) -->
+        <div id="weather-details-section" hidden>
+          <div class="weather-upper-layout">
+            <!-- Main Hero Weather Card -->
+            <article id="main-weather-card" class="main-weather-card">
+              <!-- Dynamically populated -->
+            </article>
+
+            <!-- Map or coordinates and timezone summary widget -->
+            <article class="geo-summary-card glass-panel">
+              <h3 class="card-title-sm">Location Details</h3>
+              <div class="geo-coordinates">
+                <div class="geo-item">
+                  <span class="geo-label">Latitude</span>
+                  <span id="coord-lat" class="geo-val">--</span>
+                </div>
+                <div class="geo-item">
+                  <span class="geo-label">Longitude</span>
+                  <span id="coord-lon" class="geo-val">--</span>
+                </div>
+                <div class="geo-item">
+                  <span class="geo-label">Timezone</span>
+                  <span id="local-timezone" class="geo-val">--</span>
+                </div>
+                <div class="geo-item">
+                  <span class="geo-label">Elevation</span>
+                  <span id="local-elevation" class="geo-val">--</span>
+                </div>
+              </div>
+              <div class="auto-refresh-container">
+                <span class="auto-refresh-label">Auto-refresh (15m)</span>
+                <label class="switch-toggle" for="auto-refresh-checkbox">
+                  <input type="checkbox" id="auto-refresh-checkbox" checked aria-label="Toggle auto-refresh every 15 minutes">
+                  <span class="slider-round"></span>
+                </label>
+              </div>
+              <div class="cache-indicator">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="cache-icon" aria-hidden="true">
+                  <path d="M22 12c0 6-2 8-10 8s-10-2-10-8 2-8 10-8 10 2 10 8z"></path>
+                  <path d="M2 12h20M12 2v20"></path>
+                </svg>
+                <span id="cache-status-text">Live weather data loaded</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Secondary Grid: 6 Atmospheric Metric Cards -->
+          <section class="metrics-grid" aria-label="Atmospheric metrics">
+            <!-- Feels Like Card -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-label">Feels Like</span>
+                <span class="metric-icon-wrapper blue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+                  </svg>
+                </span>
+              </div>
+              <div class="metric-body">
+                <span id="metric-feels-like" class="metric-val">--</span>
+              </div>
+              <div class="metric-footer">
+                <span id="metric-temp-range" class="metric-sub">Min: -- / Max: --</span>
+              </div>
+            </div>
+
+            <!-- Humidity Card -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-label">Humidity</span>
+                <span class="metric-icon-wrapper teal">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-13-7-13S5 10.7 5 15a7 7 0 0 0 7 7z"></path>
+                  </svg>
+                </span>
+              </div>
+              <div class="metric-body flex-row">
+                <span id="metric-humidity" class="metric-val">--</span>
+                <div class="radial-progress-wrapper" aria-hidden="true">
+                  <svg class="radial-ring" viewBox="0 0 36 36">
+                    <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+                    <path id="humidity-ring-fill" class="ring-fill teal-stroke" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="metric-footer">
+                <span id="metric-humidity-desc" class="metric-sub">--</span>
+              </div>
+            </div>
+
+            <!-- Wind Card -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-label">Wind</span>
+                <span class="metric-icon-wrapper purple">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path>
+                  </svg>
+                </span>
+              </div>
+              <div class="metric-body flex-row">
+                <div>
+                  <span id="metric-wind-speed" class="metric-val">--</span>
+                  <div id="metric-wind-dir" class="metric-sub">Direction: --</div>
+                </div>
+                <!-- Mini Compass Visualizer -->
+                <div class="wind-compass" aria-hidden="true">
+                  <div class="compass-ring">
+                    <span class="compass-label-n">N</span>
+                    <div id="compass-arrow" class="compass-arrow"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="metric-footer">
+                <span id="metric-wind-gusts" class="metric-sub">Max wind today: --</span>
+              </div>
+            </div>
+
+            <!-- Atmospheric Pressure Card -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-label">Pressure</span>
+                <span class="metric-icon-wrapper amber">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="6" x2="12" y2="12"></line>
+                    <line x1="12" y1="12" x2="16" y2="14"></line>
+                  </svg>
+                </span>
+              </div>
+              <div class="metric-body">
+                <span id="metric-pressure" class="metric-val">--</span>
+              </div>
+              <div class="metric-footer">
+                <span id="metric-pressure-desc" class="metric-sub">--</span>
+              </div>
+            </div>
+
+            <!-- Visibility Card -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-label">Visibility</span>
+                <span class="metric-icon-wrapper green">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </span>
+              </div>
+              <div class="metric-body">
+                <span id="metric-visibility" class="metric-val">--</span>
+              </div>
+              <div class="metric-footer">
+                <span id="metric-visibility-desc" class="metric-sub">--</span>
+              </div>
+            </div>
+
+            <!-- UV Index / Solar Data Card -->
+            <div class="metric-card glass-panel">
+              <div class="metric-header">
+                <span class="metric-label">UV Index</span>
+                <span class="metric-icon-wrapper orange">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                  </svg>
+                </span>
+              </div>
+              <div class="metric-body">
+                <span id="metric-uv-index" class="metric-val">--</span>
+                <div class="uv-bar-wrapper" aria-hidden="true">
+                  <div id="uv-bar-fill" class="uv-bar-fill" style="width: 0%"></div>
+                </div>
+              </div>
+              <div class="metric-footer">
+                <span id="metric-uv-desc" class="metric-sub">--</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Solar Path (Sunrise / Sunset visualizer) -->
+          <article class="solar-card glass-panel">
+            <h3 class="card-title-sm">Sun Position & Daylight</h3>
+            <div class="solar-visualizer" aria-hidden="true">
+              <div class="solar-arc-container">
+                <!-- SVG Solar Path Arc -->
+                <svg class="solar-arc-svg" viewBox="0 0 300 100">
+                  <path id="solar-arc-path" class="solar-arc-dashed" d="M20,90 Q150,10 280,90" fill="none" stroke-width="2" stroke-dasharray="5 5"></path>
+                  <path id="solar-arc-progress" class="solar-arc-solid" d="M20,90 Q150,10 280,90" fill="none" stroke-width="2.5"></path>
+                  <!-- Ground line -->
+                  <line x1="10" y1="90" x2="290" y2="90" stroke="currentColor" stroke-width="1" opacity="0.3"></line>
+                  
+                  <!-- Dynamic sun element -->
+                  <g id="solar-sun-node">
+                    <circle cx="20" cy="90" r="8" class="solar-sun-circle"></circle>
+                    <circle cx="20" cy="90" r="14" class="solar-sun-halo"></circle>
+                  </g>
+                </svg>
+              </div>
+              <div class="solar-labels">
+                <div class="solar-time-node">
+                  <span class="solar-label">Sunrise</span>
+                  <span id="sun-sunrise" class="solar-time-val">--</span>
+                </div>
+                <div class="solar-time-node text-center">
+                  <span class="solar-label">Cloud Cover</span>
+                  <span id="sun-clouds" class="solar-time-val">--</span>
+                </div>
+                <div class="solar-time-node text-right">
+                  <span class="solar-label">Sunset</span>
+                  <span id="sun-sunset" class="solar-time-val">--</span>
+                </div>
+              </div>
+            </div>
+            <div id="daylight-duration" class="solar-duration-text">Daylight hours details: --</div>
+          </article>
+
+          <!-- Forecast Tabs (Hourly and 5-Day) -->
+          <section class="forecast-section" aria-label="Forecast schedules">
+            <div class="forecast-tabs-header">
+              <div class="tabs-group" role="tablist" aria-label="Forecast views selection">
+                <button id="tab-hourly" class="forecast-tab active" role="tab" aria-selected="true" aria-controls="hourly-panel">24-Hour Forecast</button>
+                <button id="tab-daily" class="forecast-tab" role="tab" aria-selected="false" aria-controls="daily-panel">5-Day Forecast</button>
+              </div>
+              <div class="forecast-sub-info">Local times dynamically computed</div>
+            </div>
+
+            <!-- Hourly Scrollable Forecast Panel -->
+            <div id="hourly-panel" class="forecast-panel active" role="tabpanel" tabindex="0" aria-label="24-Hour Weather Forecast">
+              <div id="hourly-forecast-track" class="forecast-track scroll-x">
+                <!-- Dynamically populated items -->
+              </div>
+            </div>
+
+            <!-- Daily Grid Forecast Panel -->
+            <div id="daily-panel" class="forecast-panel" role="tabpanel" tabindex="0" aria-label="5-Day Weather Forecast" hidden>
+              <div id="daily-forecast-grid" class="daily-grid">
+                <!-- Dynamically populated items -->
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Error Panel -->
+        <div id="error-panel" class="center-state-container error-container" hidden>
+          <div class="state-graphic error-graphic">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="state-icon animate-shake" aria-hidden="true">
+              <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <h2 id="error-title">Location Not Found</h2>
+          <p id="error-message">We couldn't retrieve weather data for that city. Please check the spelling and try again.</p>
+          <button id="error-retry-btn" class="primary-btn error-btn">Retry Request</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-content">
+        <p>&copy; 2026 Skyline Weather Dashboard. Powered by the open <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer" class="footer-link">Open-Meteo API</a>.</p>
+        <p id="last-updated-text" class="last-updated">Last updated: Never</p>
+      </div>
+    </footer>
+  </div>
+  <!-- Scripts loaded at end of body so all DOM elements exist -->
+  <script src="js/utils.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/dom.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

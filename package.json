@@ -1,0 +1,20 @@
+{
+  "name": "skyline-weather",
+  "version": "1.0.0",
+  "description": "Premium Real-Time Weather Dashboard using HTML5, CSS3, and Vanilla JavaScript",
+  "main": "script.js",
+  "scripts": {
+    "dev": "http-server -p 3000"
+  },
+  "keywords": [
+    "weather",
+    "dashboard",
+    "vanilla-js",
+    "open-meteo"
+  ],
+  "author": "Skyline",
+  "license": "ISC",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
